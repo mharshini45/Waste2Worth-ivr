@@ -1,0 +1,1633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Waste2Worth — Multilingual Voice IVR Simulator</title>
+<style>
+  :root {
+    --bg: #eef3ee;
+    --panel: #ffffff;
+    --ink: #16231a;
+    --muted: #526357;
+    --green: #1f6f43;
+    --green-dark: #144d2d;
+    --green-soft: #e6f3ec;
+    --amber: #b4690e;
+    --amber-soft: #fff4e2;
+    --border: #d7e2da;
+    --phone-shell: #181c1a;
+    --phone-screen: #0f1713;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Tamil", "Noto Sans Devanagari", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+
+  header {
+    background: linear-gradient(135deg, var(--green-dark), var(--green));
+    color: #fff;
+    padding: 14px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    letter-spacing: 0.2px;
+  }
+
+  header p {
+    margin: 2px 0 0;
+    font-size: 0.83rem;
+    opacity: 0.92;
+  }
+
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .custom-toggle-btn {
+    border: 1px solid rgba(255,255,255,0.45);
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .custom-toggle-btn:hover {
+    background: rgba(255,255,255,0.28);
+  }
+
+  .custom-toggle-btn.open {
+    background: #ffffff;
+    color: var(--green-dark);
+    border-color: #ffffff;
+  }
+
+  /* Default Clean Phone-Focused Stage */
+  .stage {
+    max-width: 980px;
+    margin: 24px auto 36px;
+    padding: 0 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .stage.with-drawer {
+    max-width: 1260px;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 22px;
+    align-items: start;
+  }
+
+  @media (max-width: 920px) {
+    .stage.with-drawer {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Button Phone Shell */
+  .phone-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-self: center;
+  }
+
+  .phone {
+    width: 344px;
+    background: linear-gradient(165deg, #252b28, var(--phone-shell));
+    border-radius: 34px;
+    padding: 18px 16px 22px;
+    box-shadow: 0 18px 36px rgba(15, 23, 19, 0.28), inset 0 1px 1px rgba(255,255,255,0.16);
+    color: #f4f7f5;
+    border: 2px solid #2f3733;
+  }
+
+  .speaker-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .speaker-slot {
+    width: 56px;
+    height: 6px;
+    border-radius: 999px;
+    background: #0b0e0c;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.12);
+  }
+
+  .voice-led {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #3b4a42;
+    transition: all 0.2s ease;
+  }
+
+  .voice-led.speaking {
+    background: #4ade80;
+    box-shadow: 0 0 10px #4ade80;
+  }
+
+  .screen {
+    background: var(--phone-screen);
+    border: 2px solid #2b3831;
+    border-radius: 14px;
+    padding: 12px;
+    min-height: 235px;
+    max-height: 285px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .screen-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: #9bb3a6;
+    border-bottom: 1px solid #223029;
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+
+  .call-status {
+    font-weight: 700;
+    color: #86efac;
+  }
+
+  .call-status.idle { color: #cbd5e1; }
+  .call-status.ringing { color: #fde047; }
+
+  .prompt-box {
+    font-size: 0.88rem;
+    color: #f8fafc;
+    line-height: 1.45;
+  }
+
+  .option-list {
+    margin: 8px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .option-list li {
+    background: rgba(74, 222, 128, 0.1);
+    border-left: 3px solid #4ade80;
+    padding: 5px 8px;
+    margin-bottom: 5px;
+    border-radius: 4px;
+    font-size: 0.82rem;
+    color: #e2f8ea;
+  }
+
+  .dtmf-readout {
+    margin-top: 8px;
+    padding-top: 6px;
+    border-top: 1px dashed #283830;
+    font-size: 0.78rem;
+    color: #fde68a;
+    min-height: 20px;
+  }
+
+  .soft-keys {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 10px;
+  }
+
+  .soft-btn {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 8px;
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: #fff;
+  }
+
+  .btn-call { background: #16a34a; }
+  .btn-call:hover { background: #15803d; }
+
+  .btn-hangup { background: #dc2626; }
+  .btn-hangup:hover { background: #b91c1c; }
+
+  .btn-repeat {
+    background: #2c3531;
+    color: #e2e8f0;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid #3f4c46;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .key-btn {
+    background: linear-gradient(180deg, #323b37, #222825);
+    border: 1px solid #434f4a;
+    border-radius: 12px;
+    padding: 9px 6px;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 3px 0 #101412;
+    transition: transform 0.06s ease, background 0.12s ease;
+  }
+
+  .key-btn:active, .key-btn.pressed {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 #101412;
+    background: #3e4b45;
+  }
+
+  .key-num {
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .key-sub {
+    font-size: 0.65rem;
+    color: #9eb0a7;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  .phone-hint {
+    margin-top: 10px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    text-align: center;
+    max-width: 344px;
+  }
+
+  /* Collapsible Customisation Drawer (Hidden by default on load) */
+  .custom-drawer {
+    display: none;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .custom-drawer.open {
+    display: flex;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 18px;
+    box-shadow: 0 2px 8px rgba(22, 35, 26, 0.04);
+  }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card h2 {
+    margin: 0;
+    font-size: 1rem;
+    color: var(--green-dark);
+  }
+
+  .badge {
+    font-size: 0.74rem;
+    background: var(--green-soft);
+    color: var(--green-dark);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .lang-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+
+  .lang-pill {
+    border: 1px solid var(--border);
+    background: #f5f9f6;
+    color: var(--ink);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .lang-pill.active {
+    background: var(--green);
+    color: #fff;
+    border-color: var(--green);
+  }
+
+  .voice-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    font-size: 0.84rem;
+    background: #f6faf7;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .voice-controls label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  select, input[type="range"] {
+    accent-color: var(--green);
+  }
+
+  .mini-play {
+    background: var(--green);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 5px 9px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .mini-play:hover { background: var(--green-dark); }
+
+  .script-table-wrap {
+    overflow-x: auto;
+    max-height: 240px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  th, td {
+    text-align: left;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  th {
+    background: #f1f6f2;
+    color: var(--green-dark);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .feed-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  @media (max-width: 720px) {
+    .feed-grid { grid-template-columns: 1fr; }
+  }
+
+  .feed-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    margin-bottom: 8px;
+    background: #fcfefd;
+    font-size: 0.82rem;
+  }
+
+  .feed-item.sms {
+    background: var(--amber-soft);
+    border-color: #f3d299;
+  }
+
+  .feed-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-bottom: 3px;
+    font-weight: 600;
+  }
+
+  .empty-state {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-style: italic;
+    padding: 6px 0;
+  }
+
+  .status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    background: #dcfce7;
+    color: #166534;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Waste2Worth — Voice IVR</h1>
+    <p>Multilingual keypad voice assistant for elders &amp; households</p>
+  </div>
+  <div class="header-actions">
+    <button class="custom-toggle-btn" id="btnToggleCustom" onclick="toggleCustomDrawer()" aria-expanded="false">
+      Open Customisation &amp; Logs
+    </button>
+  </div>
+</header>
+
+<main class="stage" id="mainStage">
+  <!-- PHONE IS THE DEFAULT FOCUS ON PAGE LOAD -->
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="speaker-row">
+        <div class="speaker-slot"></div>
+        <div class="voice-led" id="voiceLed" title="Voice Output Active"></div>
+      </div>
+
+      <div class="screen" id="phoneScreen">
+        <div>
+          <div class="screen-top">
+            <span id="callStatus" class="call-status idle">READY</span>
+            <span id="callTimer">00:00</span>
+            <span id="activeLangCode">TA</span>
+          </div>
+          <div class="prompt-box" id="screenPrompt">
+            Press green <strong>Call</strong> to start voice menu. Options and numbers are spoken aloud.
+          </div>
+          <ul class="option-list" id="screenOptions"></ul>
+        </div>
+        <div class="dtmf-readout" id="dtmfReadout">Keypad: —</div>
+      </div>
+
+      <div class="soft-keys">
+        <button class="soft-btn btn-call" id="btnCall" onclick="startCall()">Call</button>
+        <button class="btn-repeat" id="btnRepeat" onclick="repeatPrompt()">Repeat (0)</button>
+        <button class="soft-btn btn-hangup" id="btnHangup" onclick="endCall()">End</button>
+      </div>
+
+      <div class="keypad" id="keypad">
+        <button class="key-btn" data-key="1" onclick="pressKey('1')"><span class="key-num">1</span><span class="key-sub">.,?</span></button>
+        <button class="key-btn" data-key="2" onclick="pressKey('2')"><span class="key-num">2</span><span class="key-sub">ABC</span></button>
+        <button class="key-btn" data-key="3" onclick="pressKey('3')"><span class="key-num">3</span><span class="key-sub">DEF</span></button>
+        <button class="key-btn" data-key="4" onclick="pressKey('4')"><span class="key-num">4</span><span class="key-sub">GHI</span></button>
+        <button class="key-btn" data-key="5" onclick="pressKey('5')"><span class="key-num">5</span><span class="key-sub">JKL</span></button>
+        <button class="key-btn" data-key="6" onclick="pressKey('6')"><span class="key-num">6</span><span class="key-sub">MNO</span></button>
+        <button class="key-btn" data-key="7" onclick="pressKey('7')"><span class="key-num">7</span><span class="key-sub">PQRS</span></button>
+        <button class="key-btn" data-key="8" onclick="pressKey('8')"><span class="key-num">8</span><span class="key-sub">TUV</span></button>
+        <button class="key-btn" data-key="9" onclick="pressKey('9')"><span class="key-num">9</span><span class="key-sub">WXYZ</span></button>
+        <button class="key-btn" data-key="*" onclick="pressKey('*')"><span class="key-num">*</span><span class="key-sub">LANG</span></button>
+        <button class="key-btn" data-key="0" onclick="pressKey('0')"><span class="key-num">0</span><span class="key-sub">REPEAT</span></button>
+        <button class="key-btn" data-key="#" onclick="pressKey('#')"><span class="key-num">#</span><span class="key-sub">MENU</span></button>
+      </div>
+    </div>
+
+    <div class="phone-hint">
+      Click keys or use keyboard <strong>0–9</strong>, <strong>*</strong>, <strong>#</strong>. Click <strong>Open Customisation &amp; Logs</strong> above when needed.
+    </div>
+  </div>
+
+  <!-- HIDDEN UNTIL CLICKED -->
+  <aside class="custom-drawer" id="customDrawer">
+    <div class="card">
+      <div class="card-header">
+        <h2>Language &amp; Voice Customisation</h2>
+        <span class="badge" id="ttsSupportBadge">Checking Speech...</span>
+      </div>
+      <div class="lang-pills" id="langPills"></div>
+      <div class="voice-controls">
+        <label>
+          Language:
+          <select id="langSelect" onchange="changeLanguage(this.value)"></select>
+        </label>
+        <label>
+          Browser Voice:
+          <select id="voiceSelect" onchange="selectedVoiceURI = this.value"></select>
+        </label>
+        <label>
+          Pace:
+          <input type="range" id="rateRange" min="0.6" max="1.15" step="0.05" value="0.78" oninput="speechRate = parseFloat(this.value); document.getElementById('rateVal').textContent = speechRate.toFixed(2) + 'x';" />
+          <span id="rateVal">0.78x</span>
+        </label>
+        <button class="mini-play" onclick="stopSpeech()">Stop Audio</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Spoken Prompts (<span id="scriptLangLabel">தமிழ் (Tamil)</span>)</h2>
+        <span class="badge">Option + number read aloud</span>
+      </div>
+      <div class="script-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th style="width: 140px;">Step</th>
+              <th>Voice Prompt</th>
+              <th style="width: 80px;">Listen</th>
+            </tr>
+          </thead>
+          <tbody id="scriptTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="feed-grid">
+      <div class="card">
+        <div class="card-header">
+          <h2>SMS Alerts</h2>
+          <span class="badge" id="smsCount">0 SMS</span>
+        </div>
+        <div id="smsFeed">
+          <div class="empty-state">No SMS sent yet.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Recorded Pickups &amp; Orders</h2>
+          <span class="badge" id="recordCount">0 Records</span>
+        </div>
+        <div id="recordFeed">
+          <div class="empty-state">No records created yet.</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const LANGS = [
+  { code: "ta", label: "தமிழ் (Tamil)", short: "TA", bcp47: "ta-IN", fallback: ["ta-IN", "en-IN", "en-US"] },
+  { code: "en", label: "English", short: "EN", bcp47: "en-IN", fallback: ["en-IN", "en-GB", "en-US"] },
+  { code: "hi", label: "हिन्दी (Hindi)", short: "HI", bcp47: "hi-IN", fallback: ["hi-IN", "en-IN"] },
+  { code: "te", label: "తెలుగు (Telugu)", short: "TE", bcp47: "te-IN", fallback: ["te-IN", "en-IN"] },
+  { code: "kn", label: "ಕನ್ನಡ (Kannada)", short: "KN", bcp47: "kn-IN", fallback: ["kn-IN", "en-IN"] },
+  { code: "ml", label: "മലയാളം (Malayalam)", short: "ML", bcp47: "ml-IN", fallback: ["ml-IN", "en-IN"] }
+];
+
+const WASTE_TYPES = [
+  { key: "1", labelKey: "wasteVeg" },
+  { key: "2", labelKey: "wasteFood" },
+  { key: "3", labelKey: "wasteCrop" },
+  { key: "4", labelKey: "wasteDung" }
+];
+
+// Includes household quantities (<10 kg), moderate quantities, and high quantities (>50 kg)
+const WEIGHT_TIERS = [
+  { key: "1", labelKey: "wtUnder5" },
+  { key: "2", labelKey: "wt5to9" },
+  { key: "3", labelKey: "wt10to25" },
+  { key: "4", labelKey: "wt26to50" },
+  { key: "5", labelKey: "wtOver50" }
+];
+
+const MANURE_ITEMS = [
+  { key: "1", nameKey: "vermicompost", price: 12, unit: "kg" },
+  { key: "2", nameKey: "biogasSlurry", price: 6, unit: "kg" },
+  { key: "3", nameKey: "panchagavya", price: 85, unit: "L" }
+];
+
+const I18N = {
+  en: {
+    welcomeTitle: "Welcome to Waste2Worth",
+    langPrompt: "Choose your language",
+    langOpts: [
+      "For Tamil, press 1",
+      "For English, press 2",
+      "For Hindi, press 3",
+      "For Telugu, press 4",
+      "For Kannada, press 5",
+      "For Malayalam, press 6"
+    ],
+    langSpoken: "Welcome to Waste2Worth. For Tamil, press 1. For English, press 2. For Hindi, press 3. For Telugu, press 4. For Kannada, press 5. For Malayalam, press 6. To repeat, press 0.",
+    mainTitle: "Main Menu",
+    mainOpts: [
+      "For waste pickup, press 1",
+      "For organic manure, press 2",
+      "To check status, press 3",
+      "To repeat options, press 0"
+    ],
+    mainSpoken: "Main menu. For waste pickup, press 1. For organic manure, press 2. To check status, press 3. To repeat options, press 0.",
+    wasteTitle: "Select Waste Type",
+    wasteOpts: [
+      "For vegetable and market waste, press 1",
+      "For household or hotel food waste, press 2",
+      "For crop residue, press 3",
+      "For cattle dung and slurry, press 4"
+    ],
+    wasteSpoken: "Select waste type. For vegetable and market waste, press 1. For household or hotel food waste, press 2. For crop residue, press 3. For cattle dung and slurry, press 4. To repeat, press 0.",
+    weightTitle: "Select Waste Amount",
+    weightOpts: [
+      "For less than 5 kilograms (household), press 1",
+      "For 5 to 9 kilograms (small household), press 2",
+      "For 10 to 25 kilograms, press 3",
+      "For 26 to 50 kilograms, press 4",
+      "For more than 50 kilograms (bulk/high), press 5"
+    ],
+    weightSpoken: "How much waste do you have? For less than 5 kilograms, press 1. For 5 to 9 kilograms, press 2. For 10 to 25 kilograms, press 3. For 26 to 50 kilograms, press 4. For more than 50 kilograms, press 5. To repeat, press 0.",
+    manureTitle: "Select Organic Manure",
+    manureOpts: [
+      "For Vermicompost (Rs.12/kg), press 1",
+      "For Biogas Slurry Manure (Rs.6/kg), press 2",
+      "For Panchagavya Tonic (Rs.85/L), press 3"
+    ],
+    manureSpoken: "Select manure. For Vermicompost at 12 rupees per kg, press 1. For Biogas Slurry Manure at 6 rupees per kg, press 2. For Panchagavya Tonic at 85 rupees per liter, press 3. To repeat, press 0.",
+    manureQtyTitle: "Select Quantity",
+    manureQtyOpts: [
+      "For 10 units, press 1",
+      "For 25 units, press 2",
+      "For 50 units, press 3"
+    ],
+    manureQtySpoken: "Select quantity. For 10 units, press 1. For 25 units, press 2. For 50 units, press 3. To repeat, press 0.",
+    invalidSpoken: "Invalid number. Press a valid option number, or press 0 to repeat.",
+    goodbyeSpoken: "Thank you for calling Waste2Worth. Call ended.",
+    statusEmptySpoken: "No records yet. For waste pickup, press 1. For manure, press 2. For main menu, press hash.",
+    wasteVeg: "Vegetable & Market Waste",
+    wasteFood: "Food Waste",
+    wasteCrop: "Crop Residue",
+    wasteDung: "Cattle Dung & Slurry",
+    wtUnder5: "Less than 5 kg",
+    wt5to9: "5 to 9 kg",
+    wt10to25: "10 to 25 kg",
+    wt26to50: "26 to 50 kg",
+    wtOver50: "More than 50 kg",
+    vermicompost: "Vermicompost",
+    biogasSlurry: "Biogas Slurry Manure",
+    panchagavya: "Panchagavya",
+    pickupConfirmedSpoken: ({ ref, waste, weightLabel }) =>
+      `Pickup confirmed. Reference number ${ref}. ${waste}, ${weightLabel}. SMS sent. Press hash for main menu or 0 to repeat.`,
+    manureConfirmedSpoken: ({ ref, item, qty, total }) =>
+      `Manure order confirmed. Order number ${ref}. ${qty} ${item}, total ${total} rupees. SMS sent. Press hash for main menu.`,
+    statusFoundSpoken: ({ latest }) =>
+      `Latest record ${latest.ref}, status ${latest.status}, ${latest.summary}. Press hash for main menu.`,
+    smsPickup: ({ ref, waste, weightLabel }) =>
+      `Waste2Worth: Pickup ${ref} confirmed (${waste}, ${weightLabel}).`,
+    smsManure: ({ ref, item, qty, total }) =>
+      `Waste2Worth: Order ${ref} (${qty}x ${item}, Rs.${total}) confirmed.`
+  },
+
+  ta: {
+    welcomeTitle: "வேஸ்ட்2ஒர்த் சேவைக்கு வரவேற்கிறோம்",
+    langPrompt: "மொழியைத் தேர்ந்தெடுக்கவும்",
+    langOpts: [
+      "தமிழுக்கு 1 அழுத்தவும்",
+      "ஆங்கிலத்திற்கு 2 அழுத்தவும்",
+      "இந்திக்கு 3 அழுத்தவும்",
+      "தெலுங்கிற்கு 4 அழுத்தவும்",
+      "கன்னடத்திற்கு 5 அழுத்தவும்",
+      "மலையாளத்திற்கு 6 அழுத்தவும்"
+    ],
+    langSpoken: "வேஸ்ட்2ஒர்த் சேவைக்கு வரவேற்கிறோம். தமிழுக்கு 1 அழுத்தவும். ஆங்கிலத்திற்கு 2 அழுத்தவும். இந்திக்கு 3 அழுத்தவும். தெலுங்கிற்கு 4 அழுத்தவும். கன்னடத்திற்கு 5 அழுத்தவும். மலையாளத்திற்கு 6 அழுத்தவும். மீண்டும் கேட்க 0 அழுத்தவும்.",
+    mainTitle: "முதன்மைப் பட்டியல்",
+    mainOpts: [
+      "கழிவு சேகரிப்புக்கு 1 அழுத்தவும்",
+      "இயற்கை உரத்திற்கு 2 அழுத்தவும்",
+      "நிலை அறிய 3 அழுத்தவும்",
+      "மீண்டும் கேட்க 0 அழுத்தவும்"
+    ],
+    mainSpoken: "முதன்மைப் பட்டியல். கழிவு சேகரிப்புக்கு 1 அழுத்தவும். இயற்கை உரத்திற்கு 2 அழுத்தவும். நிலை அறிய 3 அழுத்தவும். மீண்டும் கேட்க 0 அழுத்தவும்.",
+    wasteTitle: "கழிவு வகை",
+    wasteOpts: [
+      "காய்கறி மற்றும் சந்தைக் கழிவுக்கு 1 அழுத்தவும்",
+      "வீடு அல்லது உணவுக் கழிவுக்கு 2 அழுத்தவும்",
+      "பயிர்க் கழிவுக்கு 3 அழுத்தவும்",
+      "மாட்டுச் சாணம் மற்றும் எருவுக்கு 4 அழுத்தவும்"
+    ],
+    wasteSpoken: "கழிவு வகையைத் தேர்ந்தெடுக்கவும். காய்கறி மற்றும் சந்தைக் கழிவுக்கு 1 அழுத்தவும். வீடு அல்லது உணவுக் கழிவுக்கு 2 அழுத்தவும். பயிர்க் கழிவுக்கு 3 அழுத்தவும். மாட்டுச் சாணம் மற்றும் எருவுக்கு 4 அழுத்தவும். மீண்டும் கேட்க 0 அழுத்தவும்.",
+    weightTitle: "கழிவு அளவு",
+    weightOpts: [
+      "5 கிலோவுக்குக் குறைவாக (வீட்டுக் கழிவு) என்றால் 1 அழுத்தவும்",
+      "5 முதல் 9 கிலோ வரை என்றால் 2 அழுத்தவும்",
+      "10 முதல் 25 கிலோ வரை என்றால் 3 அழுத்தவும்",
+      "26 முதல் 50 கிலோ வரை என்றால் 4 அழுத்தவும்",
+      "50 கிலோவுக்கு மேல் (அதிக அளவு) என்றால் 5 அழுத்தவும்"
+    ],
+    weightSpoken: "கழிவு எவ்வளவு உள்ளது? 5 கிலோவுக்குக் குறைவாக என்றால் 1 அழுத்தவும். 5 முதல் 9 கிலோ வரை என்றால் 2 அழுத்தவும். 10 முதல் 25 கிலோ வரை என்றால் 3 அழுத்தவும். 26 முதல் 50 கிலோ வரை என்றால் 4 அழுத்தவும். 50 கிலோவுக்கு மேல் என்றால் 5 அழுத்தவும். மீண்டும் கேட்க 0 அழுத்தவும்.",
+    manureTitle: "இயற்கை உரம்",
+    manureOpts: [
+      "மண்புழு உரம் (ரூ.12/கிலோ) 1 அழுத்தவும்",
+      "உயிர்வாயு எரு (ரூ.6/கிலோ) 2 அழுத்தவும்",
+      "பஞ்சகவ்யா (ரூ.85/லிட்டர்) 3 அழுத்தவும்"
+    ],
+    manureSpoken: "இயற்கை உரம். கிலோ 12 ரூபாய் மண்புழு உரத்திற்கு 1 அழுத்தவும். கிலோ 6 ரூபாய் உயிர்வாயு எருவுக்கு 2 அழுத்தவும். லிட்டர் 85 ரூபாய் பஞ்சகவ்யாவிற்கு 3 அழுத்தவும். மீண்டும் கேட்க 0 அழுத்தவும்.",
+    manureQtyTitle: "அளவு",
+    manureQtyOpts: [
+      "10 எண்ணிக்கைக்கு 1 அழுத்தவும்",
+      "25 எண்ணிக்கைக்கு 2 அழுத்தவும்",
+      "50 எண்ணிக்கைக்கு 3 அழுத்தவும்"
+    ],
+    manureQtySpoken: "அளவைத் தேர்ந்தெடுக்கவும். 10 எண்ணிக்கைக்கு 1 அழுத்தவும். 25 எண்ணிக்கைக்கு 2 அழுத்தவும். 50 எண்ணிக்கைக்கு 3 அழுத்தவும். மீண்டும் கேட்க 0 அழுத்தவும்.",
+    invalidSpoken: "தவறான எண். சரியான எண்ணை அழுத்தவும் அல்லது மீண்டும் கேட்க 0 அழுத்தவும்.",
+    goodbyeSpoken: "வேஸ்ட்2ஒர்த் அழைத்தமைக்கு நன்றி. அழைப்பு முடிந்தது.",
+    statusEmptySpoken: "பதிவுகள் இல்லை. கழிவு சேகரிப்புக்கு 1 அழுத்தவும். உரத்திற்கு 2 அழுத்தவும். முதன்மைப் பட்டியலுக்கு ஆஷ் அழுத்தவும்.",
+    wasteVeg: "காய்கறி & சந்தைக் கழிவு",
+    wasteFood: "உணவுக் கழிவு",
+    wasteCrop: "பயிர்க் கழிவு",
+    wasteDung: "மாட்டுச் சாணம் & எரு",
+    wtUnder5: "5 கிலோவுக்குக் குறைவு",
+    wt5to9: "5 முதல் 9 கிலோ",
+    wt10to25: "10 முதல் 25 கிலோ",
+    wt26to50: "26 முதல் 50 கிலோ",
+    wtOver50: "50 கிலோவுக்கு மேல்",
+    vermicompost: "மண்புழு உரம்",
+    biogasSlurry: "உயிர்வாயு எரு",
+    panchagavya: "பஞ்சகவ்யா",
+    pickupConfirmedSpoken: ({ ref, waste, weightLabel }) =>
+      `சேகரிப்பு உறுதி செய்யப்பட்டது. எண் ${ref}. ${waste}, ${weightLabel}. குறுஞ்செய்தி அனுப்பப்பட்டுள்ளது. முதன்மைப் பட்டியலுக்கு ஆஷ் அழுத்தவும்.`,
+    manureConfirmedSpoken: ({ ref, item, qty, total }) =>
+      `உர ஆர்டர் உறுதி செய்யப்பட்டது. எண் ${ref}. ${qty} ${item}, மொத்தம் ${total} ரூபாய். குறுஞ்செய்தி அனுப்பப்பட்டுள்ளது.`,
+    statusFoundSpoken: ({ latest }) =>
+      `கடைசிப் பதிவு ${latest.ref}, நிலை ${latest.status}, ${latest.summary}. முதன்மைப் பட்டியலுக்கு ஆஷ் அழுத்தவும்.`,
+    smsPickup: ({ ref, waste, weightLabel }) =>
+      `Waste2Worth: Pickup ${ref} confirmed (${waste}, ${weightLabel}).`,
+    smsManure: ({ ref, item, qty, total }) =>
+      `Waste2Worth: Order ${ref} (${qty}x ${item}, Rs.${total}) confirmed.`
+  },
+
+  hi: {
+    welcomeTitle: "वेस्ट2वर्थ में स्वागत है",
+    langPrompt: "भाषा चुनें",
+    langOpts: [
+      "तमिल के लिए 1 दबाएं",
+      "अंग्रेज़ी के लिए 2 दबाएं",
+      "हिंदी के लिए 3 दबाएं",
+      "तेलुगु के लिए 4 दबाएं",
+      "कन्नड़ के लिए 5 दबाएं",
+      "मलयालम के लिए 6 दबाएं"
+    ],
+    langSpoken: "वेस्ट2वर्थ में स्वागत है। तमिल के लिए 1 दबाएं। अंग्रेज़ी के लिए 2 दबाएं। हिंदी के लिए 3 दबाएं। तेलुगु के लिए 4 दबाएं। कन्नड़ के लिए 5 दबाएं। मलयालम के लिए 6 दबाएं। दोबारा सुनने के लिए 0 दबाएं।",
+    mainTitle: "मुख्य मेनू",
+    mainOpts: [
+      "कचरा उठाने के लिए 1 दबाएं",
+      "जैविक खाद के लिए 2 दबाएं",
+      "स्टेटस जानने के लिए 3 दबाएं",
+      "दोबारा सुनने के लिए 0 दबाएं"
+    ],
+    mainSpoken: "मुख्य मेनू। कचरा उठाने के लिए 1 दबाएं। जैविक खाद के लिए 2 दबाएं। स्टेटस जानने के लिए 3 दबाएं। दोबारा सुनने के लिए 0 दबाएं।",
+    wasteTitle: "कचरे का प्रकार",
+    wasteOpts: [
+      "सब्ज़ी और मंडी कचरे के लिए 1 दबाएं",
+      "घर या खाने के कचरे के लिए 2 दबाएं",
+      "फसल अवशेष के लिए 3 दबाएं",
+      "गोबर और स्लरी के लिए 4 दबाएं"
+    ],
+    wasteSpoken: "कचरे का प्रकार चुनें। सब्ज़ी और मंडी कचरे के लिए 1 दबाएं। घर या खाने के कचरे के लिए 2 दबाएं। फसल अवशेष के लिए 3 दबाएं। गोबर और स्लरी के लिए 4 दबाएं। दोबारा सुनने के लिए 0 दबाएं।",
+    weightTitle: "कचरे की मात्रा",
+    weightOpts: [
+      "5 किलो से कम (घरेलू) के लिए 1 दबाएं",
+      "5 से 9 किलो के लिए 2 दबाएं",
+      "10 से 25 किलो के लिए 3 दबाएं",
+      "26 से 50 किलो के लिए 4 दबाएं",
+      "50 किलो से अधिक के लिए 5 दबाएं"
+    ],
+    weightSpoken: "कचरा कितना है? 5 किलो से कम के लिए 1 दबाएं। 5 से 9 किलो के लिए 2 दबाएं। 10 से 25 किलो के लिए 3 दबाएं। 26 से 50 किलो के लिए 4 दबाएं। 50 किलो से अधिक के लिए 5 दबाएं। दोबारा सुनने के लिए 0 दबाएं।",
+    manureTitle: "जैविक खाद",
+    manureOpts: [
+      "वर्मीकम्पोस्ट (रु.12/किग्रा) के लिए 1 दबाएं",
+      "बायोगैस खाद (रु.6/किग्रा) के लिए 2 दबाएं",
+      "पंचगव्य (रु.85/लीटर) के लिए 3 दबाएं"
+    ],
+    manureSpoken: "जैविक खाद। 12 रुपये प्रति किलो वर्मीकम्पोस्ट के लिए 1 दबाएं। 6 रुपये प्रति किलो बायोगैस खाद के लिए 2 दबाएं। 85 रुपये प्रति लीटर पंचगव्य के लिए 3 दबाएं। दोबारा सुनने के लिए 0 दबाएं।",
+    manureQtyTitle: "मात्रा",
+    manureQtyOpts: [
+      "10 नग के लिए 1 दबाएं",
+      "25 नग के लिए 2 दबाएं",
+      "50 नग के लिए 3 दबाएं"
+    ],
+    manureQtySpoken: "मात्रा चुनें। 10 नग के लिए 1 दबाएं। 25 नग के लिए 2 दबाएं। 50 नग के लिए 3 दबाएं। दोबारा सुनने के लिए 0 दबाएं।",
+    invalidSpoken: "गलत नंबर। सही नंबर दबाएं या दोबारा सुनने के लिए 0 दबाएं।",
+    goodbyeSpoken: "वेस्ट2वर्थ पर कॉल करने के लिए धन्यवाद। कॉल समाप्त हुई।",
+    statusEmptySpoken: "कोई रिकॉर्ड नहीं है। कचरा उठाने के लिए 1 दबाएं। खाद के लिए 2 दबाएं। मुख्य मेनू के लिए हैश दबाएं।",
+    wasteVeg: "सब्ज़ी और मंडी कचरा",
+    wasteFood: "खाद्य कचरा",
+    wasteCrop: "फसल अवशेष",
+    wasteDung: "गोबर और स्लरी",
+    wtUnder5: "5 किलो से कम",
+    wt5to9: "5 से 9 किलो",
+    wt10to25: "10 से 25 किलो",
+    wt26to50: "26 से 50 किलो",
+    wtOver50: "50 किलो से अधिक",
+    vermicompost: "वर्मीकम्पोस्ट",
+    biogasSlurry: "बायोगैस खाद",
+    panchagavya: "पंचगव्य",
+    pickupConfirmedSpoken: ({ ref, waste, weightLabel }) =>
+      `पिकअप पक्का हुआ। नंबर ${ref}। ${waste}, ${weightLabel}। एसएमएस भेजा गया। मुख्य मेनू के लिए हैश दबाएं।`,
+    manureConfirmedSpoken: ({ ref, item, qty, total }) =>
+      `खाद ऑर्डर पक्का हुआ। नंबर ${ref}। ${qty} ${item}, कुल ${total} रुपये। एसएमएस भेजा गया।`,
+    statusFoundSpoken: ({ latest }) =>
+      `नवीनतम रिकॉर्ड ${latest.ref}, स्थिति ${latest.status}, ${latest.summary}। मुख्य मेनू के लिए हैश दबाएं।`,
+    smsPickup: ({ ref, waste, weightLabel }) =>
+      `Waste2Worth: Pickup ${ref} confirmed (${waste}, ${weightLabel}).`,
+    smsManure: ({ ref, item, qty, total }) =>
+      `Waste2Worth: Order ${ref} (${qty}x ${item}, Rs.${total}) confirmed.`
+  },
+
+  te: {
+    welcomeTitle: "వేస్ట్2వర్త్‌కు స్వాగతం",
+    langPrompt: "భాష ఎంచుకోండి",
+    langOpts: [
+      "తమిళం కోసం 1 నొక్కండి",
+      "ఆంగ్లం కోసం 2 నొక్కండి",
+      "హిందీ కోసం 3 నొక్కండి",
+      "తెలుగు కోసం 4 నొక్కండి",
+      "కన్నడ కోసం 5 నొక్కండి",
+      "మలయాళం కోసం 6 నొక్కండి"
+    ],
+    langSpoken: "వేస్ట్2వర్త్‌కు స్వాగతం. తమిళం కోసం 1 నొక్కండి. ఆంగ్లం కోసం 2 నొక్కండి. హిందీ కోసం 3 నొక్కండి. తెలుగు కోసం 4 నొక్కండి. కన్నడ కోసం 5 నొక్కండి. మలయాళం కోసం 6 నొక్కండి. మళ్లీ వినడానికి 0 నొక్కండి.",
+    mainTitle: "ప్రధాన మెనూ",
+    mainOpts: [
+      "వ్యర్థాల సేకరణకు 1 నొక్కండి",
+      "సేంద్రీయ ఎరువుకు 2 నొక్కండి",
+      "స్థితి తెలుసుకోవడానికి 3 నొక్కండి",
+      "మళ్లీ వినడానికి 0 నొక్కండి"
+    ],
+    mainSpoken: "ప్రధాన మెనూ. వ్యర్థాల సేకరణకు 1 నొక్కండి. సేంద్రీయ ఎరువుకు 2 నొక్కండి. స్థితి తెలుసుకోవడానికి 3 నొక్కండి. మళ్లీ వినడానికి 0 నొక్కండి.",
+    wasteTitle: "వ్యర్థాల రకం",
+    wasteOpts: [
+      "కూరగాయలు, మార్కెట్ వ్యర్థాలకు 1 నొక్కండి",
+      "ఇంటి లేదా ఆహార వ్యర్థాలకు 2 నొక్కండి",
+      "పంట వ్యర్థాలకు 3 నొక్కండి",
+      "పేడ, స్లరీ కోసం 4 నొక్కండి"
+    ],
+    wasteSpoken: "వ్యర్థాల రకం ఎంచుకోండి. కూరగాయలు, మార్కెట్ వ్యర్థాలకు 1 నొక్కండి. ఇంటి లేదా ఆహార వ్యర్థాలకు 2 నొక్కండి. పంట వ్యర్థాలకు 3 నొక్కండి. పేడ, స్లరీ కోసం 4 నొక్కండి. మళ్లీ వినడానికి 0 నొక్కండి.",
+    weightTitle: "వ్యర్థాల పరిమాణం",
+    weightOpts: [
+      "5 కిలోల కంటే తక్కువ (ఇంటిది) కోసం 1 నొక్కండి",
+      "5 నుండి 9 కిలోల కోసం 2 నొక్కండి",
+      "10 నుండి 25 కిలోల కోసం 3 నొక్కండి",
+      "26 నుండి 50 కిలోల కోసం 4 నొక్కండి",
+      "50 కిలోల కంటే ఎక్కువ కోసం 5 నొక్కండి"
+    ],
+    weightSpoken: "ఎంత వ్యర్థం ఉంది? 5 కిలోల కంటే తక్కువ కోసం 1 నొక్కండి. 5 నుండి 9 కిలోల కోసం 2 నొక్కండి. 10 నుండి 25 కిలోల కోసం 3 నొక్కండి. 26 నుండి 50 కిలోల కోసం 4 నొక్కండి. 50 కిలోల కంటే ఎక్కువ కోసం 5 నొక్కండి. మళ్లీ వినడానికి 0 నొక్కండి.",
+    manureTitle: "సేంద్రీయ ఎరువు",
+    manureOpts: [
+      "వర్మీకంపోస్ట్ (రూ.12/కిలో) కోసం 1 నొక్కండి",
+      "బయోగ్యాస్ ఎరువు (రూ.6/కిలో) కోసం 2 నొక్కండి",
+      "పంచగవ్య (రూ.85/లీటర్) కోసం 3 నొక్కండి"
+    ],
+    manureSpoken: "సేంద్రీయ ఎరువు. కిలో 12 రూపాయల వర్మీకంపోస్ట్ కోసం 1 నొక్కండి. కిలో 6 రూపాయల బయోగ్యాస్ ఎరువు కోసం 2 నొక్కండి. లీటరు 85 రూపాయల పంచగవ్య కోసం 3 నొక్కండి. మళ్లీ వినడానికి 0 నొక్కండి.",
+    manureQtyTitle: "పరిమాణం",
+    manureQtyOpts: [
+      "10 యూనిట్ల కోసం 1 నొక్కండి",
+      "25 యూనిట్ల కోసం 2 నొక్కండి",
+      "50 యూనిట్ల కోసం 3 నొక్కండి"
+    ],
+    manureQtySpoken: "పరిమాణం ఎంచుకోండి. 10 యూనిట్ల కోసం 1 నొక్కండి. 25 యూనిట్ల కోసం 2 నొక్కండి. 50 యూనిట్ల కోసం 3 నొక్కండి. మళ్లీ వినడానికి 0 నొక్కండి.",
+    invalidSpoken: "సరైన సంఖ్య నొక్కలేదు. సరైన సంఖ్య నొక్కండి లేదా 0 నొక్కండి.",
+    goodbyeSpoken: "వేస్ట్2వర్త్‌కు కాల్ చేసినందుకు ధన్యవాదాలు. కాల్ ముగిసింది.",
+    statusEmptySpoken: "రికార్డులు లేవు. వ్యర్థాల సేకరణకు 1 నొక్కండి. ఎరువుకు 2 నొక్కండి. ప్రధాన మెనూకు హ్యాష్ నొక్కండి.",
+    wasteVeg: "కూరగాయ & మార్కెట్ వ్యర్థాలు",
+    wasteFood: "ఆహార వ్యర్థాలు",
+    wasteCrop: "పంట వ్యర్థాలు",
+    wasteDung: "పేడ & స్లరీ",
+    wtUnder5: "5 కిలోల కంటే తక్కువ",
+    wt5to9: "5 నుండి 9 కిలోలు",
+    wt10to25: "10 నుండి 25 కిలోలు",
+    wt26to50: "26 నుండి 50 కిలోలు",
+    wtOver50: "50 కిలోల కంటే ఎక్కువ",
+    vermicompost: "వర్మీకంపోస్ట్",
+    biogasSlurry: "బయోగ్యాస్ ఎరువు",
+    panchagavya: "పంచగవ్య",
+    pickupConfirmedSpoken: ({ ref, waste, weightLabel }) =>
+      `పిక్అప్ నిర్ధారించబడింది. నంబర్ ${ref}. ${waste}, ${weightLabel}. ఎస్ఎంఎస్ పంపబడింది. ప్రధాన మెనూకు హ్యాష్ నొక్కండి.`,
+    manureConfirmedSpoken: ({ ref, item, qty, total }) =>
+      `ఆర్డర్ నిర్ధారించబడింది. నంబర్ ${ref}. ${qty} ${item}, మొత్తం ${total} రూపాయలు. ఎస్ఎంఎస్ పంపబడింది.`,
+    statusFoundSpoken: ({ latest }) =>
+      `తాజా రికార్డు ${latest.ref}, స్థితి ${latest.status}, ${latest.summary}. ప్రధాన మెనూకు హ్యాష్ నొక్కండి.`,
+    smsPickup: ({ ref, waste, weightLabel }) =>
+      `Waste2Worth: Pickup ${ref} confirmed (${waste}, ${weightLabel}).`,
+    smsManure: ({ ref, item, qty, total }) =>
+      `Waste2Worth: Order ${ref} (${qty}x ${item}, Rs.${total}) confirmed.`
+  },
+
+  kn: {
+    welcomeTitle: "ವೇಸ್ಟ್2ವರ್ತ್‌ಗೆ ಸುಸ್ವಾಗತ",
+    langPrompt: "ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ",
+    langOpts: [
+      "ತಮಿಳಿಗೆ 1 ಒತ್ತಿರಿ",
+      "ಇಂಗ್ಲಿಷ್‌ಗೆ 2 ಒತ್ತಿರಿ",
+      "ಹಿಂದಿಗೆ 3 ಒತ್ತಿರಿ",
+      "ತೆಲುಗಿಗೆ 4 ಒತ್ತಿರಿ",
+      "ಕನ್ನಡಕ್ಕೆ 5 ಒತ್ತಿರಿ",
+      "ಮಲಯಾಳಂಗೆ 6 ಒತ್ತಿರಿ"
+    ],
+    langSpoken: "ವೇಸ್ಟ್2ವರ್ತ್‌ಗೆ ಸುಸ್ವಾಗತ. ತಮಿಳಿಗೆ 1 ಒತ್ತಿರಿ. ಇಂಗ್ಲಿಷ್‌ಗೆ 2 ಒತ್ತಿರಿ. ಹಿಂದಿಗೆ 3 ಒತ್ತಿರಿ. ತೆಲುಗಿಗೆ 4 ಒತ್ತಿರಿ. ಕನ್ನಡಕ್ಕೆ 5 ಒತ್ತಿರಿ. ಮಲಯಾಳಂಗೆ 6 ಒತ್ತಿರಿ. ಮತ್ತೆ ಕೇಳಲು 0 ಒತ್ತಿರಿ.",
+    mainTitle: "ಮುಖ್ಯ ಮೆನು",
+    mainOpts: [
+      "ತ್ಯಾಜ್ಯ ಸಂಗ್ರಹಣೆಗೆ 1 ಒತ್ತಿರಿ",
+      "ಸಾವಯವ ಗೊಬ್ಬರಕ್ಕೆ 2 ಒತ್ತಿರಿ",
+      "ಸ್ಥಿತಿ ತಿಳಿಯಲು 3 ಒತ್ತಿರಿ",
+      "ಮತ್ತೆ ಕೇಳಲು 0 ಒತ್ತಿರಿ"
+    ],
+    mainSpoken: "ಮುಖ್ಯ ಮೆನು. ತ್ಯಾಜ್ಯ ಸಂಗ್ರಹಣೆಗೆ 1 ಒತ್ತಿರಿ. ಸಾವಯವ ಗೊಬ್ಬರಕ್ಕೆ 2 ಒತ್ತಿರಿ. ಸ್ಥಿತಿ ತಿಳಿಯಲು 3 ಒತ್ತಿರಿ. ಮತ್ತೆ ಕೇಳಲು 0 ಒತ್ತಿರಿ.",
+    wasteTitle: "ತ್ಯಾಜ್ಯದ ವಿಧ",
+    wasteOpts: [
+      "ತರಕಾರಿ, ಮಾರುಕಟ್ಟೆ ತ್ಯಾಜ್ಯಕ್ಕೆ 1 ಒತ್ತಿರಿ",
+      "ಮನೆ ಅಥವಾ ಆಹಾರ ತ್ಯಾಜ್ಯಕ್ಕೆ 2 ಒತ್ತಿರಿ",
+      "ಬೆಳೆ ತ್ಯಾಜ್ಯಕ್ಕೆ 3 ಒತ್ತಿರಿ",
+      "ಸಗಣಿ, ಸ್ಲರಿಗೆ 4 ಒತ್ತಿರಿ"
+    ],
+    wasteSpoken: "ತ್ಯಾಜ್ಯದ ವಿಧ ಆಯ್ಕೆಮಾಡಿ. ತರಕಾರಿ, ಮಾರುಕಟ್ಟೆ ತ್ಯಾಜ್ಯಕ್ಕೆ 1 ಒತ್ತಿರಿ. ಮನೆ ಅಥವಾ ಆಹಾರ ತ್ಯಾಜ್ಯಕ್ಕೆ 2 ಒತ್ತಿರಿ. ಬೆಳೆ ತ್ಯಾಜ್ಯಕ್ಕೆ 3 ಒತ್ತಿರಿ. ಸಗಣಿ, ಸ್ಲರಿಗೆ 4 ಒತ್ತಿರಿ. ಮತ್ತೆ ಕೇಳಲು 0 ಒತ್ತಿರಿ.",
+    weightTitle: "ತ್ಯಾಜ್ಯದ ಪ್ರಮಾಣ",
+    weightOpts: [
+      "5 ಕೆಜಿಗಿಂತ ಕಡಿಮೆ (ಮನೆ) 1 ಒತ್ತಿರಿ",
+      "5 ರಿಂದ 9 ಕೆಜಿ 2 ಒತ್ತಿರಿ",
+      "10 ರಿಂದ 25 ಕೆಜಿ 3 ಒತ್ತಿರಿ",
+      "26 ರಿಂದ 50 ಕೆಜಿ 4 ಒತ್ತಿರಿ",
+      "50 ಕೆಜಿಗಿಂತ ಹೆಚ್ಚು 5 ಒತ್ತಿರಿ"
+    ],
+    weightSpoken: "ಎಷ್ಟು ತ್ಯಾಜ್ಯ ಇದೆ? 5 ಕೆಜಿಗಿಂತ ಕಡಿಮೆ 1 ಒತ್ತಿರಿ. 5 ರಿಂದ 9 ಕೆಜಿ 2 ಒತ್ತಿರಿ. 10 ರಿಂದ 25 ಕೆಜಿ 3 ಒತ್ತಿರಿ. 26 ರಿಂದ 50 ಕೆಜಿ 4 ಒತ್ತಿರಿ. 50 ಕೆಜಿಗಿಂತ ಹೆಚ್ಚು 5 ಒತ್ತಿರಿ. ಮತ್ತೆ ಕೇಳಲು 0 ಒತ್ತಿರಿ.",
+    manureTitle: "ಸಾವಯವ ಗೊಬ್ಬರ",
+    manureOpts: [
+      "ಎರೆಹುಳು ಗೊಬ್ಬರ (ರೂ.12/ಕೆಜಿ) 1 ಒತ್ತಿರಿ",
+      "ಬಯೋಗ್ಯಾಸ್ ಗೊಬ್ಬರ (ರೂ.6/ಕೆಜಿ) 2 ಒತ್ತಿರಿ",
+      "ಪಂಚಗವ್ಯ (ರೂ.85/ಲೀ) 3 ಒತ್ತಿರಿ"
+    ],
+    manureSpoken: "ಸಾವಯವ ಗೊಬ್ಬರ. ಕೆಜಿಗೆ 12 ರೂಪಾಯಿ ಎರೆಹುಳು ಗೊಬ್ಬರಕ್ಕೆ 1 ಒತ್ತಿರಿ. ಕೆಜಿಗೆ 6 ರೂಪಾಯಿ ಬಯೋಗ್ಯಾಸ್ ಗೊಬ್ಬರಕ್ಕೆ 2 ಒತ್ತಿರಿ. ಲೀಟರ್‌ಗೆ 85 ರೂಪಾಯಿ ಪಂಚಗವ್ಯಕ್ಕೆ 3 ಒತ್ತಿರಿ. ಮತ್ತೆ ಕೇಳಲು 0 ಒತ್ತಿರಿ.",
+    manureQtyTitle: "ಪ್ರಮಾಣ",
+    manureQtyOpts: [
+      "10 ಯೂನಿಟ್‌ಗೆ 1 ಒತ್ತಿರಿ",
+      "25 ಯೂನಿಟ್‌ಗೆ 2 ಒತ್ತಿರಿ",
+      "50 ಯೂನಿಟ್‌ಗೆ 3 ಒತ್ತಿರಿ"
+    ],
+    manureQtySpoken: "ಪ್ರಮಾಣ ಆಯ್ಕೆಮಾಡಿ. 10 ಯೂನಿಟ್‌ಗೆ 1 ಒತ್ತಿರಿ. 25 ಯೂನಿಟ್‌ಗೆ 2 ಒತ್ತಿರಿ. 50 ಯೂನಿಟ್‌ಗೆ 3 ಒತ್ತಿರಿ. ಮತ್ತೆ ಕೇಳಲು 0 ಒತ್ತಿರಿ.",
+    invalidSpoken: "ತಪ್ಪಾದ ಸಂಖ್ಯೆ. ಸರಿಯಾದ ಸಂಖ್ಯೆ ಒತ್ತಿರಿ ಅಥವಾ 0 ಒತ್ತಿರಿ.",
+    goodbyeSpoken: "ವೇಸ್ಟ್2ವರ್ತ್‌ಗೆ ಕರೆ ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ಕರೆ ಮುಕ್ತಾಯವಾಗಿದೆ.",
+    statusEmptySpoken: "ದಾಖಲೆಗಳಿಲ್ಲ. ತ್ಯಾಜ್ಯ ಸಂಗ್ರಹಣೆಗೆ 1 ಒತ್ತಿರಿ. ಗೊಬ್ಬರಕ್ಕೆ 2 ಒತ್ತಿರಿ. ಮುಖ್ಯ ಮೆನುಗೆ ಹ್ಯಾಶ್ ಒತ್ತಿರಿ.",
+    wasteVeg: "ತರಕಾರಿ & ಮಾರುಕಟ್ಟೆ ತ್ಯಾಜ್ಯ",
+    wasteFood: "ಆಹಾರ ತ್ಯಾಜ್ಯ",
+    wasteCrop: "ಬೆಳೆ ತ್ಯಾಜ್ಯ",
+    wasteDung: "ಸಗಣಿ & ಸ್ಲರಿ",
+    wtUnder5: "5 ಕೆಜಿಗಿಂತ ಕಡಿಮೆ",
+    wt5to9: "5 ರಿಂದ 9 ಕೆಜಿ",
+    wt10to25: "10 ರಿಂದ 25 ಕೆಜಿ",
+    wt26to50: "26 ರಿಂದ 50 ಕೆಜಿ",
+    wtOver50: "50 ಕೆಜಿಗಿಂತ ಹೆಚ್ಚು",
+    vermicompost: "ಎರೆಹುಳು ಗೊಬ್ಬರ",
+    biogasSlurry: "ಬಯೋಗ್ಯಾಸ್ ಗೊಬ್ಬರ",
+    panchagavya: "ಪಂಚಗವ್ಯ",
+    pickupConfirmedSpoken: ({ ref, waste, weightLabel }) =>
+      `ಪಿಕಪ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಸಂಖ್ಯೆ ${ref}. ${waste}, ${weightLabel}. ಎಸ್‌ಎಂಎಸ್ ಕಳುಹಿಸಲಾಗಿದೆ. ಮುಖ್ಯ ಮೆನುಗೆ ಹ್ಯಾಶ್ ಒತ್ತಿರಿ.`,
+    manureConfirmedSpoken: ({ ref, item, qty, total }) =>
+      `ಆರ್ಡರ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಸಂಖ್ಯೆ ${ref}. ${qty} ${item}, ಒಟ್ಟು ${total} ರೂಪಾಯಿ. ಎಸ್‌ಎಂಎಸ್ ಕಳುಹಿಸಲಾಗಿದೆ.`,
+    statusFoundSpoken: ({ latest }) =>
+      `ಇತ್ತೀಚಿನ ದಾಖಲೆ ${latest.ref}, ಸ್ಥಿತಿ ${latest.status}, ${latest.summary}. ಮುಖ್ಯ ಮೆನುಗೆ ಹ್ಯಾಶ್ ಒತ್ತಿರಿ.`,
+    smsPickup: ({ ref, waste, weightLabel }) =>
+      `Waste2Worth: Pickup ${ref} confirmed (${waste}, ${weightLabel}).`,
+    smsManure: ({ ref, item, qty, total }) =>
+      `Waste2Worth: Order ${ref} (${qty}x ${item}, Rs.${total}) confirmed.`
+  },
+
+  ml: {
+    welcomeTitle: "വേസ്റ്റ്2വർത്തിലേക്ക് സ്വാഗതം",
+    langPrompt: "ഭാഷ തിരഞ്ഞെടുക്കുക",
+    langOpts: [
+      "തമിഴിനായി 1 അമർത്തുക",
+      "ഇംഗ്ലീഷിനായി 2 അമർത്തുക",
+      "ഹിന്ദിക്കായി 3 അമർത്തുക",
+      "തെലുങ്കിനായി 4 അമർത്തുക",
+      "കന്നഡയ്ക്കായി 5 അമർത്തുക",
+      "മലയാളത്തിനായി 6 അമർത്തുക"
+    ],
+    langSpoken: "വേസ്റ്റ്2വർത്തിലേക്ക് സ്വാഗതം. തമിഴിനായി 1 അമർത്തുക. ഇംഗ്ലീഷിനായി 2 അമർത്തുക. ഹിന്ദിക്കായി 3 അമർത്തുക. തെലുങ്കിനായി 4 അമർത്തുക. കന്നഡയ്ക്കായി 5 അമർത്തുക. മലയാളത്തിനായി 6 അമർത്തുക. വീണ്ടും കേൾക്കാൻ 0 അമർത്തുക.",
+    mainTitle: "പ്രധാന മെനു",
+    mainOpts: [
+      "മാലിന്യ ശേഖരണത്തിന് 1 അമർത്തുക",
+      "ജൈവ വളത്തിന് 2 അമർത്തുക",
+      "സ്ഥിതി അറിയാൻ 3 അമർത്തുക",
+      "വീണ്ടും കേൾക്കാൻ 0 അമർത്തുക"
+    ],
+    mainSpoken: "പ്രധാന മെനു. മാലിന്യ ശേഖരണത്തിന് 1 അമർത്തുക. ജൈവ വളത്തിന് 2 അമർത്തുക. സ്ഥിതി അറിയാൻ 3 അമർത്തുക. വീണ്ടും കേൾക്കാൻ 0 അമർത്തുക.",
+    wasteTitle: "മാലിന്യ തരം",
+    wasteOpts: [
+      "പച്ചക്കറി, ചന്ത മാലിന്യത്തിന് 1 അമർത്തുക",
+      "വീട് അല്ലെങ്കിൽ ഭക്ഷണ മാലിന്യത്തിന് 2 അമർത്തുക",
+      "വിള അവശിഷ്ടങ്ങൾക്ക് 3 അമർത്തുക",
+      "ചാണകം, സ്ലറിക്ക് 4 അമർത്തുക"
+    ],
+    wasteSpoken: "മാലിന്യ തരം തിരഞ്ഞെടുക്കുക. പച്ചക്കറി, ചന്ത മാലിന്യത്തിന് 1 അമർത്തുക. വീട് അല്ലെങ്കിൽ ഭക്ഷണ മാലിന്യത്തിന് 2 അമർത്തുക. വിള അവശിഷ്ടങ്ങൾക്ക് 3 അമർത്തുക. ചാണകം, സ്ലറിക്ക് 4 അമർത്തുക. വീണ്ടും കേൾക്കാൻ 0 അമർത്തുക.",
+    weightTitle: "മാലിന്യ അളവ്",
+    weightOpts: [
+      "5 കിലോയിൽ താഴെ (വീട്) 1 അമർത്തുക",
+      "5 മുതൽ 9 കിലോ വരെ 2 അമർത്തുക",
+      "10 മുതൽ 25 കിലോ വരെ 3 അമർത്തുക",
+      "26 മുതൽ 50 കിലോ വരെ 4 അമർത്തുക",
+      "50 കിലോയിൽ കൂടുതൽ 5 അമർത്തുക"
+    ],
+    weightSpoken: "എത്ര മാലിന്യമുണ്ട്? 5 കിലോയിൽ താഴെ 1 അമർത്തുക. 5 മുതൽ 9 കിലോ വരെ 2 അമർത്തുക. 10 മുതൽ 25 കിലോ വരെ 3 അമർത്തുക. 26 മുതൽ 50 കിലോ വരെ 4 അമർത്തുക. 50 കിലോയിൽ കൂടുതൽ 5 അമർത്തുക. വീണ്ടും കേൾക്കാൻ 0 അമർത്തുക.",
+    manureTitle: "ജൈവ വളം",
+    manureOpts: [
+      "മണ്ണിര കമ്പോസ്റ്റ് (രൂ.12/കിലോ) 1 അമർത്തുക",
+      "ബയോഗ്യാസ് വളം (രൂ.6/കിലോ) 2 അമർത്തുക",
+      "പഞ്ചഗവ്യ (രൂ.85/ലിറ്റർ) 3 അമർത്തുക"
+    ],
+    manureSpoken: "ജൈവ വളം. കിലോയ്ക്ക് 12 രൂപയുടെ മണ്ണിര കമ്പോസ്റ്റിന് 1 അമർത്തുക. കിലോയ്ക്ക് 6 രൂപയുടെ ബയോഗ്യാസ് വളത്തിന് 2 അമർത്തുക. ലിറ്ററിന് 85 രൂപയുടെ പഞ്ചഗവ്യത്തിന് 3 അമർത്തുക. വീണ്ടും കേൾക്കാൻ 0 അമർത്തുക.",
+    manureQtyTitle: "അളവ്",
+    manureQtyOpts: [
+      "10 എണ്ണത്തിന് 1 അമർത്തുക",
+      "25 എണ്ണത്തിന് 2 അമർത്തുക",
+      "50 എണ്ണത്തിന് 3 അമർത്തുക"
+    ],
+    manureQtySpoken: "അളവ് തിരഞ്ഞെടുക്കുക. 10 എണ്ണത്തിന് 1 അമർത്തുക. 25 എണ്ണത്തിന് 2 അമർത്തുക. 50 എണ്ണത്തിന് 3 അമർത്തുക. വീണ്ടും കേൾക്കാൻ 0 അമർത്തുക.",
+    invalidSpoken: "തെറ്റായ അക്കം. ശരിയായ അക്കം അമർത്തുക അല്ലെങ്കിൽ 0 അമർത്തുക.",
+    goodbyeSpoken: "വേസ്റ്റ്2വർത്തിലേക്ക് വിളിച്ചതിന് നന്ദി. കോൾ അവസാനിച്ചു.",
+    statusEmptySpoken: "രേഖകളില്ല. മാലിന്യ ശേഖരണത്തിന് 1 അമർത്തുക. വളത്തിന് 2 അമർത്തുക. പ്രധാന മെനുവിന് ഹാഷ് അമർത്തുക.",
+    wasteVeg: "പച്ചക്കറി & ചന്ത മാലിന്യം",
+    wasteFood: "ഭക്ഷണ മാലിന്യം",
+    wasteCrop: "വിള അവശിഷ്ടം",
+    wasteDung: "ചാണകം & സ്ലറി",
+    wtUnder5: "5 കിലോയിൽ താഴെ",
+    wt5to9: "5 മുതൽ 9 കിലോ",
+    wt10to25: "10 മുതൽ 25 കിലോ",
+    wt26to50: "26 മുതൽ 50 കിലോ",
+    wtOver50: "50 കിലോയിൽ കൂടുതൽ",
+    vermicompost: "മണ്ണിര കമ്പോസ്റ്റ്",
+    biogasSlurry: "ബയോഗ്യാസ് വളം",
+    panchagavya: "പഞ്ചഗവ്യ",
+    pickupConfirmedSpoken: ({ ref, waste, weightLabel }) =>
+      `പിക്കപ്പ് സ്ഥിരീകരിച്ചു. നമ്പർ ${ref}. ${waste}, ${weightLabel}. എസ്എംഎസ് അയച്ചിട്ടുണ്ട്. പ്രധാന മെനുവിന് ഹാഷ് അമർത്തുക.`,
+    manureConfirmedSpoken: ({ ref, item, qty, total }) =>
+      `ഓർഡർ സ്ഥിരീകരിച്ചു. നമ്പർ ${ref}. ${qty} ${item}, ആകെ ${total} രൂപ. എസ്എംഎസ് അയച്ചിട്ടുണ്ട്.`,
+    statusFoundSpoken: ({ latest }) =>
+      `ഏറ്റവും പുതിയ രേഖ ${latest.ref}, നില ${latest.status}, ${latest.summary}. പ്രധാന മെനുവിന് ഹാഷ് അമർത്തുക.`,
+    smsPickup: ({ ref, waste, weightLabel }) =>
+      `Waste2Worth: Pickup ${ref} confirmed (${waste}, ${weightLabel}).`,
+    smsManure: ({ ref, item, qty, total }) =>
+      `Waste2Worth: Order ${ref} (${qty}x ${item}, Rs.${total}) confirmed.`
+  }
+};
+
+let currentLang = "ta";
+let callActive = false;
+let callState = "IDLE"; // IDLE, LANG, MAIN, PICKUP_WASTE, PICKUP_WEIGHT, MANURE_ITEM, MANURE_QTY, STATUS
+let draft = {};
+let lastSpokenText = "";
+let lastPromptView = null;
+let speechRate = 0.78;
+let selectedVoiceURI = "";
+let availableVoices = [];
+let callSeconds = 0;
+let timerInterval = null;
+let audioCtx = null;
+
+const smsList = [];
+const recordsList = [];
+
+function toggleCustomDrawer() {
+  const drawer = document.getElementById("customDrawer");
+  const stage = document.getElementById("mainStage");
+  const btn = document.getElementById("btnToggleCustom");
+  const isOpen = drawer.classList.toggle("open");
+  stage.classList.toggle("with-drawer", isOpen);
+  btn.classList.toggle("open", isOpen);
+  btn.setAttribute("aria-expanded", String(isOpen));
+  btn.textContent = isOpen ? "Hide Customisation & Logs" : "Open Customisation & Logs";
+}
+
+function getAudioCtx() {
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === "suspended") {
+    audioCtx.resume().catch(() => {});
+  }
+  return audioCtx;
+}
+
+function playTone(freq = 620, duration = 0.11) {
+  const ctx = getAudioCtx();
+  if (!ctx) return;
+  try {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + duration);
+  } catch (_) {}
+}
+
+function playRingTone() {
+  playTone(440, 0.18);
+  setTimeout(() => playTone(480, 0.22), 200);
+}
+
+function populateVoices() {
+  if (!("speechSynthesis" in window)) {
+    document.getElementById("ttsSupportBadge").textContent = "Speech API Unavailable";
+    return;
+  }
+  availableVoices = window.speechSynthesis.getVoices();
+  document.getElementById("ttsSupportBadge").textContent =
+    availableVoices.length ? `${availableVoices.length} Voices Ready` : "Speech Ready";
+
+  const sel = document.getElementById("voiceSelect");
+  const prev = sel.value || selectedVoiceURI;
+  sel.innerHTML = `<option value="">Auto-match (${currentLang.toUpperCase()})</option>`;
+  availableVoices.forEach(v => {
+    const opt = document.createElement("option");
+    opt.value = v.voiceURI;
+    opt.textContent = `${v.name} (${v.lang})`;
+    sel.appendChild(opt);
+  });
+  if (prev) sel.value = prev;
+}
+
+function findVoiceForLang(langCode) {
+  if (selectedVoiceURI) {
+    const chosen = availableVoices.find(v => v.voiceURI === selectedVoiceURI);
+    if (chosen) return chosen;
+  }
+  const langMeta = LANGS.find(l => l.code === langCode) || LANGS[1];
+  const candidates = [langMeta.bcp47, ...(langMeta.fallback || [])];
+  for (const tag of candidates) {
+    const exact = availableVoices.find(v => v.lang.toLowerCase() === tag.toLowerCase());
+    if (exact) return exact;
+    const prefix = tag.split("-")[0].toLowerCase();
+    const partial = availableVoices.find(v => v.lang.toLowerCase().startsWith(prefix));
+    if (partial) return partial;
+  }
+  return null;
+}
+
+function stopSpeech() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  document.getElementById("voiceLed").classList.remove("speaking");
+}
+
+function speakText(text, langCode = currentLang) {
+  lastSpokenText = text;
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+
+  const utter = new SpeechSynthesisUtterance(text);
+  const langMeta = LANGS.find(l => l.code === langCode) || LANGS[1];
+  const voice = findVoiceForLang(langCode);
+  if (voice) {
+    utter.voice = voice;
+    utter.lang = voice.lang;
+  } else {
+    utter.lang = langMeta.bcp47;
+  }
+  utter.rate = speechRate;
+  utter.pitch = 1.0;
+
+  const led = document.getElementById("voiceLed");
+  utter.onstart = () => led.classList.add("speaking");
+  utter.onend = () => led.classList.remove("speaking");
+  utter.onerror = () => led.classList.remove("speaking");
+
+  window.speechSynthesis.speak(utter);
+}
+
+function renderLangControls() {
+  const pills = document.getElementById("langPills");
+  const sel = document.getElementById("langSelect");
+  pills.innerHTML = "";
+  sel.innerHTML = "";
+
+  LANGS.forEach(l => {
+    const btn = document.createElement("button");
+    btn.className = "lang-pill" + (l.code === currentLang ? " active" : "");
+    btn.textContent = l.label;
+    btn.onclick = () => changeLanguage(l.code);
+    pills.appendChild(btn);
+
+    const opt = document.createElement("option");
+    opt.value = l.code;
+    opt.textContent = l.label;
+    if (l.code === currentLang) opt.selected = true;
+    sel.appendChild(opt);
+  });
+
+  const meta = LANGS.find(l => l.code === currentLang) || LANGS[1];
+  document.getElementById("activeLangCode").textContent = meta.short;
+  document.getElementById("scriptLangLabel").textContent = meta.label;
+}
+
+function renderScriptTable() {
+  const d = I18N[currentLang];
+  const rows = [
+    { step: "Language Menu", text: d.langSpoken },
+    { step: "Main Menu", text: d.mainSpoken },
+    { step: "Waste Type", text: d.wasteSpoken },
+    { step: "Waste Amount", text: d.weightSpoken },
+    { step: "Manure Menu", text: d.manureSpoken },
+    { step: "Manure Quantity", text: d.manureQtySpoken },
+    { step: "Status Check", text: d.statusEmptySpoken },
+    { step: "Invalid Key", text: d.invalidSpoken },
+    { step: "Call Ended", text: d.goodbyeSpoken }
+  ];
+
+  const tbody = document.getElementById("scriptTableBody");
+  tbody.innerHTML = "";
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td><strong>${r.step}</strong></td>
+      <td>${r.text}</td>
+      <td><button class="mini-play">Speak</button></td>
+    `;
+    tr.querySelector("button").onclick = () => speakText(r.text, currentLang);
+    tbody.appendChild(tr);
+  });
+}
+
+function changeLanguage(code) {
+  currentLang = code;
+  renderLangControls();
+  renderScriptTable();
+  if (callActive && lastPromptView) {
+    renderPromptView(lastPromptView.title, lastPromptView.opts, lastPromptView.spoken, true);
+  }
+}
+
+function setCallStatus(mode, label) {
+  const el = document.getElementById("callStatus");
+  el.className = "call-status " + mode;
+  el.textContent = label;
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  callSeconds = 0;
+  updateTimerLabel();
+  timerInterval = setInterval(() => {
+    callSeconds++;
+    updateTimerLabel();
+  }, 1000);
+}
+
+function updateTimerLabel() {
+  const m = String(Math.floor(callSeconds / 60)).padStart(2, "0");
+  const s = String(callSeconds % 60).padStart(2, "0");
+  document.getElementById("callTimer").textContent = `${m}:${s}`;
+}
+
+function renderPromptView(title, opts, spokenText, shouldSpeak = true) {
+  lastPromptView = { title, opts, spoken: spokenText };
+  document.getElementById("screenPrompt").innerHTML = `<strong>${title}</strong>`;
+  const ul = document.getElementById("screenOptions");
+  ul.innerHTML = "";
+  (opts || []).forEach(line => {
+    const li = document.createElement("li");
+    li.textContent = line;
+    ul.appendChild(li);
+  });
+  if (shouldSpeak && spokenText) {
+    speakText(spokenText, currentLang);
+  }
+}
+
+function enterLanguageMenu(shouldSpeak = true) {
+  callState = "LANG";
+  draft = {};
+  const d = I18N[currentLang];
+  renderPromptView(`${d.welcomeTitle} — ${d.langPrompt}`, d.langOpts, d.langSpoken, shouldSpeak);
+}
+
+function enterMainMenu(shouldSpeak = true) {
+  callState = "MAIN";
+  draft = {};
+  const d = I18N[currentLang];
+  renderPromptView(d.mainTitle, d.mainOpts, d.mainSpoken, shouldSpeak);
+}
+
+function startCall() {
+  getAudioCtx();
+  stopSpeech();
+  callActive = true;
+  callState = "RINGING";
+  setCallStatus("ringing", "RINGING...");
+  document.getElementById("dtmfReadout").textContent = "Keypad: —";
+  document.getElementById("screenPrompt").innerHTML = "Connecting voice line...";
+  document.getElementById("screenOptions").innerHTML = "";
+  playRingTone();
+  startTimer();
+
+  setTimeout(() => {
+    if (!callActive) return;
+    setCallStatus("connected", "CONNECTED");
+    enterLanguageMenu(true);
+  }, 600);
+}
+
+function endCall() {
+  const wasActive = callActive;
+  callActive = false;
+  callState = "IDLE";
+  clearInterval(timerInterval);
+  setCallStatus("idle", "ENDED");
+  document.getElementById("screenOptions").innerHTML = "";
+  if (wasActive) {
+    const d = I18N[currentLang];
+    document.getElementById("screenPrompt").innerHTML = `<strong>${d.goodbyeSpoken}</strong>`;
+    speakText(d.goodbyeSpoken, currentLang);
+  } else {
+    stopSpeech();
+    document.getElementById("screenPrompt").innerHTML =
+      "Press green <strong>Call</strong> to start voice menu.";
+  }
+}
+
+function repeatPrompt() {
+  playTone(580, 0.09);
+  if (!callActive) {
+    startCall();
+    return;
+  }
+  if (lastSpokenText) {
+    speakText(lastSpokenText, currentLang);
+  }
+}
+
+function addSmsAndRecord(smsText, recordObj) {
+  const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  smsList.unshift({ text: smsText, time: now });
+  recordsList.unshift({ ...recordObj, time: now });
+  renderFeeds();
+}
+
+function renderFeeds() {
+  const smsEl = document.getElementById("smsFeed");
+  const recEl = document.getElementById("recordFeed");
+  document.getElementById("smsCount").textContent = `${smsList.length} SMS`;
+  document.getElementById("recordCount").textContent = `${recordsList.length} Records`;
+
+  if (!smsList.length) {
+    smsEl.innerHTML = `<div class="empty-state">No SMS sent yet.</div>`;
+  } else {
+    smsEl.innerHTML = smsList.map(s => `
+      <div class="feed-item sms">
+        <div class="feed-meta"><span>+91-98XXX-XX410</span><span>${s.time}</span></div>
+        <div>${s.text}</div>
+      </div>
+    `).join("");
+  }
+
+  if (!recordsList.length) {
+    recEl.innerHTML = `<div class="empty-state">No records created yet.</div>`;
+  } else {
+    recEl.innerHTML = recordsList.map(r => `
+      <div class="feed-item">
+        <div class="feed-meta"><span>${r.ref} • ${r.typeLabel}</span><span>${r.time}</span></div>
+        <div><strong>${r.summary}</strong></div>
+        <div style="margin-top:5px;"><span class="status-pill">${r.status}</span></div>
+      </div>
+    `).join("");
+  }
+}
+
+function handleStatusCheck() {
+  callState = "STATUS";
+  const d = I18N[currentLang];
+  if (!recordsList.length) {
+    renderPromptView("Status", [d.statusEmptySpoken], d.statusEmptySpoken, true);
+    return;
+  }
+  const latest = recordsList[0];
+  const msg = d.statusFoundSpoken({ latest });
+  renderPromptView("Latest Status", [`${latest.ref} — ${latest.status}`, latest.summary], msg, true);
+}
+
+function pressKey(key) {
+  const btn = document.querySelector(`.key-btn[data-key="${key}"]`);
+  if (btn) {
+    btn.classList.add("pressed");
+    setTimeout(() => btn.classList.remove("pressed"), 140);
+  }
+
+  const toneMap = { "1": 697, "2": 770, "3": 852, "4": 941, "5": 697, "6": 770, "7": 852, "8": 941, "9": 697, "0": 941, "*": 852, "#": 770 };
+  playTone(toneMap[key] || 700, 0.11);
+
+  document.getElementById("dtmfReadout").textContent = `Keypad pressed: ${key}`;
+
+  if (!callActive) {
+    if (key === "1" || key === "2") startCall();
+    return;
+  }
+
+  if (key === "0") {
+    repeatPrompt();
+    return;
+  }
+
+  if (key === "*" && callState !== "LANG") {
+    enterLanguageMenu(true);
+    return;
+  }
+
+  if (key === "#" && callState !== "LANG") {
+    enterMainMenu(true);
+    return;
+  }
+
+  const d = I18N[currentLang];
+
+  if (callState === "LANG") {
+    const chosen = LANGS[parseInt(key, 10) - 1];
+    if (!chosen) {
+      speakText(d.invalidSpoken, currentLang);
+      return;
+    }
+    currentLang = chosen.code;
+    renderLangControls();
+    renderScriptTable();
+    enterMainMenu(true);
+    return;
+  }
+
+  if (callState === "MAIN") {
+    if (key === "1") {
+      callState = "PICKUP_WASTE";
+      draft = { flow: "pickup" };
+      renderPromptView(d.wasteTitle, d.wasteOpts, d.wasteSpoken, true);
+    } else if (key === "2") {
+      callState = "MANURE_ITEM";
+      draft = { flow: "manure" };
+      renderPromptView(d.manureTitle, d.manureOpts, d.manureSpoken, true);
+    } else if (key === "3") {
+      handleStatusCheck();
+    } else {
+      speakText(d.invalidSpoken, currentLang);
+    }
+    return;
+  }
+
+  if (callState === "PICKUP_WASTE") {
+    const wt = WASTE_TYPES.find(w => w.key === key);
+    if (!wt) {
+      speakText(d.invalidSpoken, currentLang);
+      return;
+    }
+    draft.waste = d[wt.labelKey];
+    callState = "PICKUP_WEIGHT";
+    renderPromptView(d.weightTitle, d.weightOpts, d.weightSpoken, true);
+    return;
+  }
+
+  if (callState === "PICKUP_WEIGHT") {
+    const tier = WEIGHT_TIERS.find(t => t.key === key);
+    if (!tier) {
+      speakText(d.invalidSpoken, currentLang);
+      return;
+    }
+    const weightLabel = d[tier.labelKey];
+    const ref = "W2W-P" + Math.floor(1000 + Math.random() * 9000);
+    const spoken = d.pickupConfirmedSpoken({ ref, waste: draft.waste, weightLabel });
+    const sms = d.smsPickup({ ref, waste: draft.waste, weightLabel });
+
+    addSmsAndRecord(sms, {
+      ref,
+      typeLabel: "Waste Pickup",
+      summary: `${draft.waste} • ${weightLabel}`,
+      status: "Scheduled via Voice IVR"
+    });
+
+    callState = "MAIN";
+    renderPromptView(`${ref} Confirmed`, [spoken], spoken, true);
+    return;
+  }
+
+  if (callState === "MANURE_ITEM") {
+    const item = MANURE_ITEMS.find(m => m.key === key);
+    if (!item) {
+      speakText(d.invalidSpoken, currentLang);
+      return;
+    }
+    draft.itemName = d[item.nameKey];
+    draft.price = item.price;
+    draft.unit = item.unit;
+    callState = "MANURE_QTY";
+    renderPromptView(d.manureQtyTitle, d.manureQtyOpts, d.manureQtySpoken, true);
+    return;
+  }
+
+  if (callState === "MANURE_QTY") {
+    const qtyMap = { "1": 10, "2": 25, "3": 50 };
+    const qty = qtyMap[key];
+    if (!qty) {
+      speakText(d.invalidSpoken, currentLang);
+      return;
+    }
+    const total = qty * draft.price;
+    const ref = "W2W-M" + Math.floor(1000 + Math.random() * 9000);
+    const spoken = d.manureConfirmedSpoken({ ref, item: draft.itemName, qty, total });
+    const sms = d.smsManure({ ref, item: draft.itemName, qty, total });
+
+    addSmsAndRecord(sms, {
+      ref,
+      typeLabel: "Manure Order",
+      summary: `${qty} ${draft.unit} ${draft.itemName} • Rs.${total}`,
+      status: "Order Placed via Voice IVR"
+    });
+
+    callState = "MAIN";
+    renderPromptView(`${ref} Confirmed`, [spoken], spoken, true);
+    return;
+  }
+
+  if (callState === "STATUS") {
+    if (key === "1") {
+      callState = "PICKUP_WASTE";
+      draft = { flow: "pickup" };
+      renderPromptView(d.wasteTitle, d.wasteOpts, d.wasteSpoken, true);
+    } else if (key === "2") {
+      callState = "MANURE_ITEM";
+      draft = { flow: "manure" };
+      renderPromptView(d.manureTitle, d.manureOpts, d.manureSpoken, true);
+    } else {
+      speakText(d.invalidSpoken, currentLang);
+    }
+  }
+}
+
+document.addEventListener("keydown", e => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+  const allowed = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "#"];
+  if (allowed.includes(e.key)) {
+    e.preventDefault();
+    pressKey(e.key);
+  }
+});
+
+if ("speechSynthesis" in window) {
+  populateVoices();
+  window.speechSynthesis.onvoiceschanged = populateVoices;
+}
+
+renderLangControls();
+renderScriptTable();
+renderFeeds();
+</script>
+</body>
+</html>
